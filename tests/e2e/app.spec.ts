@@ -197,8 +197,9 @@ test('supports onboarding, seeding, and comment moderation', async ({ browser, p
 
   await approveComment(page)
 
+  // REST reads require a session or API key, so query as the logged-in admin.
   await expect
-    .poll(async () => getApprovedCommentCount(publicPage), {
+    .poll(async () => getApprovedCommentCount(page), {
       timeout: 30000,
     })
     .toBe(1)
