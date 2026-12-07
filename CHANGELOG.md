@@ -8,6 +8,34 @@ który merguje człowiek (zob. `AGENTS.md`).
 
 ---
 
+## 2026-12-07 (2) — test e2e dla kategorii, Payload 3.94.2, audyt zależności
+
+Status: lokalnie, do wypchnięcia na `staging`.
+
+### test(e2e): publikacja postów ze wspólną kategorią
+
+- Nowy test `publishes posts that share a category` w `tests/e2e/app.spec.ts`: tworzy kategorię
+  i dwa posty, publikuje je tym samym żądaniem co „Publish changes” w panelu, potem sprawdza
+  status w bazie, stronę publiczną i wpisy w indeksie wyszukiwarki (`categoryId`).
+- Synchronizacja wyszukiwarki jest teraz włączona w e2e (`DISABLE_SEARCH_SYNC: 'false'` w
+  `playwright.config.ts` i `tests/e2e/web-server.mjs`). Seed nadal wyłącza ją na czas seedowania.
+- **Weryfikacja:** z poprawką `ddc41d8` test przechodzi; na kodzie sprzed poprawki nie przechodzi
+  (`Expected: "published"`, `Received: "draft"`).
+
+### chore(deps): Payload 3.91.0 → 3.94.2 i odświeżenie zależności pośrednich
+
+- Cała rodzina `payload` i `@payloadcms/*` → `3.94.2` (wymaga `next >=16.4.5`, mamy 16.4.6); README.
+- Lockfile odświeżony przez `pnpm update` w ramach zakresów deklarowanych przez pakiety,
+  bez `pnpm.overrides`: undici 7.30.1, cross-spawn, ws, typescript-eslint / minimatch 11.
+- `pnpm audit`: **25 → 11** zgłoszeń. Usunięte wszystkie krytyczne i wysokie dla undici,
+  cross-spawn i ws oraz minimatch.
+- Payload 3.94.2 nie wymaga migracji schematu (`migrate:create --skip-empty` bez różnic);
+  typy i importMap bez zmian.
+- **Weryfikacja:** `tsc --noEmit` OK, `pnpm lint` 0 błędów (3 wcześniejsze ostrzeżenia w plikach
+  konfiguracyjnych), `corepack pnpm test:e2e` **2 passed**.
+
+---
+
 ## 2026-12-07 — poprawka publikacji postów z kategorią, Next.js 16.4.6, e2e
 
 Status: na `staging`, czeka na MR do `main`.
@@ -98,6 +126,14 @@ Status: na `main` (PR #3).
 - **Baza deweloperska** jest prowadzona przez `push` z `pnpm dev` (w `payload_migrations` tylko
   wpis `dev`): nie uruchamiać na niej `payload migrate`. Migracje są dla produkcji
   (`pnpm start` uruchamia je automatycznie).
-- **`pnpm audit`:** zostało 25 zgłoszeń w zależnościach pośrednich (undici, cross-spawn,
-  dompurify, happy-dom, ws, esbuild, minimatch, postcss-selector-parser).
-- **E2E nie testuje synchronizacji wyszukiwarki** (`DISABLE_SEARCH_SYNC=true` w `playwright.config.ts`).
+- **`pnpm audit`: 11 zgłoszeń zablokowanych po stronie upstream** (nie da się ich usunąć
+  aktualizacją bezpośrednich zależności; nie używamy overrides):
+  - `dompurify` 3.4.15 (7×, do high): przez `@payloadcms/ui` → `@monaco-editor/react` → `monaco-editor`.
+    Nawet najnowszy `monaco-editor` 0.58.0 przypina 3.4.17, a poprawka wymaga >=3.5.0.
+  - `happy-dom` 20.14.6 (2×, high): przez `@payloadcms/richtext-lexical` → `@lexical/headless` 0.50.0
+    (`happy-dom ^20.9.0`); poprawka jest w 21.x.
+  - `esbuild` 0.18.20 (moderate): przez `@payloadcms/db-postgres` → `drizzle-kit` → `@esbuild-kit/*`;
+    tylko narzędzie do generowania migracji, nie runtime.
+  - `postcss-selector-parser` 6.0.10 (moderate): `@tailwindcss/typography` (także najnowszy 0.5.20)
+    przypina tę wersję; tylko build CSS.
+  - Sprawdzać przy kolejnych aktualizacjach Payload i Tailwind.
