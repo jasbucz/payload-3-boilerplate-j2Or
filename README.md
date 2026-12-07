@@ -66,8 +66,8 @@ This boilerplate is a pre-configured, ready-to-deploy solution for Payload CMS a
 
 ## Version Info
 
-- **Payload CMS**: `3.91.0` (all `@payloadcms/*` packages on the same version)
-- **Next.js**: `16.4.2`
+- **Payload CMS**: `3.94.2` (all `@payloadcms/*` packages on the same version)
+- **Next.js**: `16.4.6`
 - **React**: `19.3.1`
 - **Node.js**: `>=20.18.1`
 - **pnpm**: `10.26.0`

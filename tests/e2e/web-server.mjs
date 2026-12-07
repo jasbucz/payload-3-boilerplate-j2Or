@@ -15,7 +15,7 @@ const postgresPassword = process.env.E2E_POSTGRES_PASSWORD ?? 'postgres'
 
 const env = {
   ...process.env,
-  DISABLE_SEARCH_SYNC: process.env.DISABLE_SEARCH_SYNC ?? 'true',
+  DISABLE_SEARCH_SYNC: process.env.DISABLE_SEARCH_SYNC ?? 'false',
   POSTGRES_DB: postgresDb,
   POSTGRES_USER: postgresUser,
   POSTGRES_PASSWORD: postgresPassword,

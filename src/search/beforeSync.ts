@@ -1,11 +1,11 @@
 import { BeforeSync, DocToSync } from '@payloadcms/plugin-search/types'
 
-export const beforeSyncWithSearch: BeforeSync = async ({ originalDoc, searchDoc, payload }) => {
+export const beforeSyncWithSearch: BeforeSync = async ({ originalDoc, searchDoc, payload, req }) => {
   const {
     doc: { relationTo: collection },
   } = searchDoc
 
-  const { slug, id, categories, title, meta, excerpt } = originalDoc
+  const { slug, id, categories, title, meta } = originalDoc
 
   const modifiedDoc: DocToSync = {
     ...searchDoc,
@@ -20,23 +20,33 @@ export const beforeSyncWithSearch: BeforeSync = async ({ originalDoc, searchDoc,
   }
 
   if (categories && Array.isArray(categories) && categories.length > 0) {
-    // get full categories and keep a flattened copy of their most important properties
+    // Keep a flattened copy of each category's most important properties.
+    // `categories` may hold populated docs or bare IDs, depending on the request depth.
     try {
-      const mappedCategories = categories.map((category) => {
-        const { id, title } = category
+      modifiedDoc.categories = await Promise.all(
+        categories.map(async (category) => {
+          const populated =
+            typeof category === 'object' && category !== null
+              ? category
+              : await payload.findByID({
+                  collection: 'categories',
+                  id: category,
+                  depth: 0,
+                  req,
+                })
 
-        return {
-          relationTo: 'categories',
-          id,
-          title,
-        }
-      })
-
-      modifiedDoc.categories = mappedCategories
-    } catch (err) {
-      console.error(
-        `Failed. Category not found when syncing collection '${collection}' with id: '${id}' to search.`,
+          return {
+            relationTo: 'categories',
+            categoryId: String(populated.id),
+            title: populated.title,
+          }
+        }),
       )
+    } catch (err) {
+      payload.logger.error({
+        err,
+        msg: `Category not found when syncing collection '${collection}' with id: '${id}' to search.`,
+      })
     }
   }
 

@@ -197,8 +197,9 @@ test('supports onboarding, seeding, and comment moderation', async ({ browser, p
 
   await approveComment(page)
 
+  // REST reads require a session or API key, so query as the logged-in admin.
   await expect
-    .poll(async () => getApprovedCommentCount(publicPage), {
+    .poll(async () => getApprovedCommentCount(page), {
       timeout: 30000,
     })
     .toBe(1)
@@ -221,4 +222,88 @@ test('supports onboarding, seeding, and comment moderation', async ({ browser, p
   }
 
   await publicContext.close()
+})
+
+// Regression: publishing a second post with an already-used category returned success while
+// the post stayed a draft (search index stored the category ID in the array row's primary key).
+// Runs after the onboarding test, which creates the admin user.
+test('publishes posts that share a category', async ({ page, request }) => {
+  const login = await request.post('/api/users/login', {
+    data: { email: adminEmail, password: adminPassword },
+  })
+  expect(login.ok()).toBeTruthy()
+
+  const category = await request.post('/api/categories', {
+    data: { title: 'E2E shared category' },
+  })
+  expect(category.ok()).toBeTruthy()
+  const categoryID = (await category.json()).doc.id
+
+  const content = {
+    root: {
+      type: 'root',
+      version: 1,
+      direction: null,
+      format: '',
+      indent: 0,
+      children: [
+        {
+          type: 'paragraph',
+          version: 1,
+          direction: null,
+          format: '',
+          indent: 0,
+          textFormat: 0,
+          textStyle: '',
+          children: [
+            {
+              type: 'text',
+              version: 1,
+              text: 'E2E post body',
+              format: 0,
+              detail: 0,
+              mode: 'normal',
+              style: '',
+            },
+          ],
+        },
+      ],
+    },
+  }
+
+  for (const n of [1, 2]) {
+    const title = `E2E category post ${n}`
+    const slug = `e2e-category-post-${n}`
+
+    const draft = await request.post('/api/posts?draft=true', {
+      data: { title, slug, content, categories: [categoryID], _status: 'draft' },
+    })
+    expect(draft.ok()).toBeTruthy()
+    const postID = (await draft.json()).doc.id
+
+    // Same request shape as "Publish changes" in the admin panel.
+    const publish = await request.patch(`/api/posts/${postID}?draft=false&depth=0`, {
+      data: { title, slug, content, categories: [categoryID], _status: 'published' },
+    })
+    expect(publish.ok()).toBeTruthy()
+
+    const stored = await request.get(`/api/posts/${postID}?depth=0`)
+    expect(stored.ok()).toBeTruthy()
+    expect((await stored.json())._status, `${title} must be stored as published`).toBe('published')
+
+    await page.goto(`/posts/${slug}`)
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  }
+
+  const search = await request.get('/api/search', {
+    params: { depth: '0', limit: '10', 'where[slug][like]': 'e2e-category-post' },
+  })
+  expect(search.ok()).toBeTruthy()
+  const searchDocs = (await search.json()).docs as Array<{
+    categories?: Array<{ categoryId?: string }>
+  }>
+  expect(searchDocs).toHaveLength(2)
+  for (const doc of searchDocs) {
+    expect(doc.categories?.map((c) => c.categoryId)).toEqual([String(categoryID)])
+  }
 })

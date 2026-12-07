@@ -48,8 +48,10 @@ export const searchFields: Field[] = [
         name: 'relationTo',
         type: 'text',
       },
+      // Not `id`: inside an array, `id` is the row's primary key. Storing the category ID there
+      // makes a second post with the same category violate the key and abort the publish transaction.
       {
-        name: 'id',
+        name: 'categoryId',
         type: 'text',
       },
       {

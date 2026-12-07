@@ -24,6 +24,10 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     components: {
+      // The `BeforeDashboard` component holds the "Seed your database" button used by the
+      // seeded-content workflow and the Playwright e2e suite.
+      // `Payload4Notice` points new users to the Payload 4 template (also asserted by e2e).
+      beforeDashboard: ['@/components/Payload4Notice', '@/components/BeforeDashboard'],
     },
     importMap: {
       baseDir: path.resolve(dirname),

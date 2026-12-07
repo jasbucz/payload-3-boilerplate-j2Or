@@ -30,7 +30,8 @@ export default defineConfig({
       ...process.env,
       PORT: String(port),
       DATABASE_URI: databaseURL,
-      DISABLE_SEARCH_SYNC: 'true',
+      // Search sync stays on so e2e covers it; the seed endpoint disables it while seeding.
+      DISABLE_SEARCH_SYNC: 'false',
       USE_LOCAL_SEED_MEDIA: 'true',
       PAYLOAD_SECRET: payloadSecret,
       NEXT_PUBLIC_SERVER_URL: baseURL,
