@@ -1,4 +1,4 @@
-import { Config } from 'payload'
+import type { Config, TextFieldSingleValidation } from 'payload'
 import {
   BoldFeature,
   ItalicFeature,
@@ -29,10 +29,19 @@ export const defaultLexical: Config['editor'] = lexicalEditor({
               name: 'url',
               type: 'text',
               admin: {
-                condition: ({ linkType }) => linkType !== 'internal',
+                condition: (_data, siblingData) => siblingData?.linkType !== 'internal',
               },
               label: ({ t }) => t('fields:enterURL'),
               required: true,
+              // Lexical validates link fields without evaluating `admin.condition`, so a plain
+              // `required` rejected internal links (no URL) on publish with a 400.
+              validate: ((value, options) => {
+                if ((options?.siblingData as { linkType?: string })?.linkType === 'internal') {
+                  return true
+                }
+
+                return value ? true : 'URL is required'
+              }) as TextFieldSingleValidation,
             },
           ]
         },

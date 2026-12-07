@@ -8,9 +8,40 @@ który merguje człowiek (zob. `AGENTS.md`).
 
 ---
 
-## 2026-12-07 (2) — test e2e dla kategorii, Payload 3.94.2, audyt zależności
+## 2026-12-07 (3) — linki wewnętrzne w treści posta
 
 Status: lokalnie, do wypchnięcia na `staging`.
+
+### fix(richtext): publikacja posta z linkiem wewnętrznym
+
+**Objaw:** po dodaniu w treści linku do innego posta/strony zmiany nie dawały się opublikować;
+w konsoli `400` na `/api/posts/<id>`. Linki zewnętrzne działały, drafty się zapisywały.
+
+**Przyczyna:** w `src/fields/defaultLexical.ts` pole `url` linku miało `required: true` i było
+tylko ukrywane (`admin.condition`) dla linków wewnętrznych. Walidacja węzłów Lexical nie
+uwzględnia warunków widoczności, więc przy publikacji (drafty nie są walidowane) wymagała
+pustego `url`: `link node failed to validate: The following fields are invalid: url`.
+
+**Zmiana:** własna walidacja `url`: dla `linkType === 'internal'` zawsze poprawna, w innym
+przypadku URL wymagany. Warunek widoczności korzysta z `siblingData`.
+
+**Weryfikacja:** nowy test e2e `publishes a post with an internal link` (publikacja tym samym
+żądaniem co panel + sprawdzenie `href` na stronie publicznej). Z poprawką `test:e2e` **3 passed**;
+na kodzie sprzed poprawki test dostaje `400`.
+
+**Uwagi do innych komunikatów z konsoli:**
+- `423 Locked` — Payload blokuje dokument otwarty do edycji przez innego użytkownika lub sesję
+  (np. druga karta, inny admin). Blokada wygasa sama; jeśli wraca, zamknąć inne karty z tym postem.
+- `Cannot prefetch 'https://'` — na stronie jest link z niedokończonym adresem `https://`;
+  ostrzeżenie Next.js, nie blokuje zapisu.
+- `iframe ... allow-scripts and allow-same-origin` — ostrzeżenie przeglądarki o osadzonej ramce
+  (np. live preview / embed), nie blokuje zapisu.
+
+---
+
+## 2026-12-07 (2) — test e2e dla kategorii, Payload 3.94.2, audyt zależności
+
+Status: na `staging` (MR #4).
 
 ### test(e2e): publikacja postów ze wspólną kategorią
 

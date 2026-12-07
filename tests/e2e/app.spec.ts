@@ -307,3 +307,85 @@ test('publishes posts that share a category', async ({ page, request }) => {
     expect(doc.categories?.map((c) => c.categoryId)).toEqual([String(categoryID)])
   }
 })
+
+// Regression: a rich text link to an internal document failed validation on publish (400),
+// because the hidden `url` field was still required.
+test('publishes a post with an internal link', async ({ page, request }) => {
+  const login = await request.post('/api/users/login', {
+    data: { email: adminEmail, password: adminPassword },
+  })
+  expect(login.ok()).toBeTruthy()
+
+  const targetResponse = await request.get('/api/posts', {
+    params: { depth: '0', limit: '1', 'where[slug][equals]': targetPost.slug },
+  })
+  expect(targetResponse.ok()).toBeTruthy()
+  const targetID = (await targetResponse.json()).docs[0].id
+
+  const text = (value: string) => ({
+    type: 'text',
+    version: 1,
+    text: value,
+    format: 0,
+    detail: 0,
+    mode: 'normal',
+    style: '',
+  })
+  const content = {
+    root: {
+      type: 'root',
+      version: 1,
+      direction: null,
+      format: '',
+      indent: 0,
+      children: [
+        {
+          type: 'paragraph',
+          version: 1,
+          direction: null,
+          format: '',
+          indent: 0,
+          textFormat: 0,
+          textStyle: '',
+          children: [
+            text('Read '),
+            {
+              type: 'link',
+              version: 3,
+              direction: null,
+              format: '',
+              indent: 0,
+              id: 'e2e-internal-link',
+              fields: {
+                linkType: 'internal',
+                newTab: false,
+                doc: { relationTo: 'posts', value: targetID },
+              },
+              children: [text('the linked post')],
+            },
+          ],
+        },
+      ],
+    },
+  }
+
+  const title = 'E2E internal link post'
+  const slug = 'e2e-internal-link-post'
+  const draft = await request.post('/api/posts?draft=true', {
+    data: { title, slug, content, _status: 'draft' },
+  })
+  expect(draft.ok()).toBeTruthy()
+  const postID = (await draft.json()).doc.id
+
+  // Same request shape as "Publish changes" in the admin panel.
+  const publish = await request.patch(`/api/posts/${postID}?draft=false&depth=0`, {
+    data: { title, slug, content, _status: 'published' },
+  })
+  expect(publish.status(), await publish.text()).toBe(200)
+
+  await page.goto(`/posts/${slug}`)
+  await expect(page.getByRole('link', { name: 'the linked post' })).toHaveAttribute(
+    'href',
+    `/posts/${targetPost.slug}`,
+  )
+})
