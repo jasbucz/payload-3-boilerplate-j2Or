@@ -43,15 +43,10 @@
 .aura-logo {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
-}
-.aura-logo__mark {
-  width: 40px;
-  height: 40px;
 }
 .aura-logo__word {
   width: auto;
-  height: 17px;
+  height: 31px;
 }
 
 /* ---------- Header ---------- */
@@ -219,7 +214,7 @@
   order: 1;
 }
 .aura-hero__copy .aura-rich p:not(:has(> strong:only-child)):not(:has(> em:only-child)) {
-  font-size: 16px;
+  font-size: 19px;
 }
 /* Footnote is placed under the store buttons in the design. */
 .aura-hero__copy {
@@ -391,9 +386,8 @@
   .aura-header__link {
     display: none;
   }
-  .aura-logo__mark {
-    width: 34px;
-    height: 34px;
+  .aura-logo__word {
+    height: 22px;
   }
   .aura-cards {
     grid-template-columns: minmax(0, 1fr);
